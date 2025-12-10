@@ -119,3 +119,19 @@ def hybrid_recommend(db: Session, user_id: int, query: str = None, top_k: int = 
 
     results.sort(key=lambda x: x["score"], reverse=True)
     return results[:top_k]
+
+def save_user_mood(db: Session, user_id: int, mood: str, confidence: float):
+    try:
+        new_mood = UserMood(
+            user_id=user_id,
+            mood=mood,
+            confidence=confidence
+        )
+        db.add(new_mood)
+        db.commit()  # Critical!
+        db.refresh(new_mood)
+        logger.info(f"Mood '{mood}' saved for user {user_id}")
+    except Exception as e:
+        db.rollback()
+        logger.error(f"Failed to save mood for user {user_id}: {e}")
+        raise  # Re-raise so endpoint can handle it
